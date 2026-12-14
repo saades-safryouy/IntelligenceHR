@@ -47,7 +47,7 @@ export function EmployeeLayout({
   theme: Theme
   onThemeChange: (theme: Theme) => void
   onLanguageChange: (language: Language) => void
-  onLogout: () => void
+  onLogout: () => Promise<void>
 }) {
   useEmployeeStore()
   const [collapsed, setCollapsed] = useState(false)
@@ -94,9 +94,13 @@ export function EmployeeLayout({
     { label: 'My Payslips', path: '/employee/payslips', icon: WalletCards, section: 'payroll' },
   ] as const
 
-  const handleLogout = () => {
-    onLogout()
-    navigate('/')
+  const handleLogout = async () => {
+    try {
+      await onLogout()
+      navigate('/login', { replace: true })
+    } catch {
+      // Logout failed; stay in the shell (error surfaces via guard).
+    }
   }
 
   return (

@@ -7,9 +7,12 @@ export type AuthContextType = {
   isAuthenticated: boolean
   isLoading: boolean
   initializationError: string | null
+  /** True while session restore is retrying against a waking server. */
+  initializationDelayed: boolean
+  retryInitialization: () => void
   role: Role | null
   hasPermission: (permission: string) => boolean
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string, onRetry?: () => void) => Promise<void>
   logout: () => Promise<void>
   hasRole: (role: Role) => boolean
   hasAnyRole: (roles: Role[]) => boolean

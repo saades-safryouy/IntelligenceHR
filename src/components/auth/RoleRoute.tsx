@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/authHooks'
+import { SessionError, SessionLoading } from './SessionLoading'
 import type { Role } from '../../types/models'
 
 interface RoleRouteProps {
@@ -8,10 +9,14 @@ interface RoleRouteProps {
 }
 
 export function RoleRoute({ children, roles }: RoleRouteProps) {
-  const { isAuthenticated, isLoading, hasAnyRole, role } = useAuth()
+  const { isAuthenticated, isLoading, initializationError, initializationDelayed, retryInitialization, hasAnyRole, role } = useAuth()
 
   if (isLoading) {
-    return <div role="status" className="page">Restoring secure session…</div>
+    return <SessionLoading delayed={initializationDelayed} />
+  }
+
+  if (initializationError) {
+    return <SessionError message={initializationError} onRetry={retryInitialization} />
   }
 
   if (!isAuthenticated) {

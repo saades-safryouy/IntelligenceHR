@@ -5,5 +5,5 @@ export interface LayoutShellProps {
   theme: Theme
   onLanguageChange: (language: Language) => void
   onThemeChange: (theme: Theme) => void
-  onLogout: () => void
+  onLogout: () => Promise<void>
 }

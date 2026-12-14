@@ -45,7 +45,7 @@ export function ManagerLayout({
   theme: Theme
   onThemeChange: (theme: Theme) => void
   onLanguageChange: (language: Language) => void
-  onLogout: () => void
+  onLogout: () => Promise<void>
 }) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -150,7 +150,7 @@ export function ManagerLayout({
             {!collapsed && <div><strong>{currentUser?.name ?? '—'}</strong><span>{currentUser?.title ?? copy.portal}</span></div>}
             <MoreHorizontal size={16} />
           </div>
-          <button className="sidebar-logout" onClick={() => { onLogout(); navigate('/login', { replace: true }) }} aria-label={copy.logout}>
+          <button className="sidebar-logout" onClick={async () => { try { await onLogout(); navigate('/login', { replace: true }) } catch { /* stay in shell */ } }} aria-label={copy.logout}>
             <LogOut size={17} /><span>{copy.logout}</span>
           </button>
         </div>

@@ -33,7 +33,7 @@ export function AppLayout({
   theme: Theme
   onThemeChange: (theme: Theme) => void
   onLanguageChange: (language: Language) => void
-  onLogout: () => void
+  onLogout: () => Promise<void>
 }) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -150,9 +150,13 @@ export function AppLayout({
 
           <button
             className="sidebar-logout"
-            onClick={() => {
-              onLogout()
-              navigate('/login', { replace: true })
+            onClick={async () => {
+              try {
+                await onLogout()
+                navigate('/login', { replace: true })
+              } catch {
+                // Logout failed; stay in the shell (error surfaces via guard).
+              }
             }}
             title={collapsed ? 'Logout' : undefined}
             aria-label="Logout"
