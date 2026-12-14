@@ -397,3 +397,6 @@
         transition: none;
     }
 }
+
+/* Light theme: neutral row hover wash (dark keeps blue). */
+.app.light .auto-row:hover{background-color:var(--surface-hover)}

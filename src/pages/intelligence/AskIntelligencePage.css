@@ -367,3 +367,6 @@
         opacity: 0.6;
     }
 }
+
+/* Light theme: neutral prompt hover wash (dark keeps blue). */
+.app.light .ask-prompt:hover:not(:disabled){background-color:var(--surface-hover)}

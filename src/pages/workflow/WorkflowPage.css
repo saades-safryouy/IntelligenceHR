@@ -116,3 +116,7 @@
   .workflow-decision-actions { justify-content: stretch; }
   .workflow-decision-actions .button { flex: 1; }
 }
+
+/* Light theme: neutral workflow hero wash (dark keeps blue). */
+.app.light .workflow-hero{background:linear-gradient(105deg,rgba(0,0,0,.04),transparent 58%),var(--surface)}
+.app.light .workflow-hero:after{border-inline-start-color:rgba(0,0,0,.07)}
