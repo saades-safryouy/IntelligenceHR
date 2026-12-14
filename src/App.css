@@ -1551,6 +1551,16 @@ tbody tr:hover { background:var(--surface-hover); }
   border-color: color-mix(in srgb, var(--blue) 25%, var(--line));
   background: color-mix(in srgb, var(--blue) 7%, var(--surface));
 }
+/* Light theme: natural neutral white employee hero (dark keeps the blue gradient). */
+.app.light .employee-home .employee-hero {
+  border-color: var(--line);
+  background: radial-gradient(ellipse at 88% 8%, rgba(0, 0, 0, .04), transparent 36%), linear-gradient(115deg, #f5f5f5, var(--surface) 66%);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, .08), 0 3px 8px rgba(0, 0, 0, .05);
+}
+.app.light .employee-home .employee-hero-meta > span {
+  border-color: var(--line);
+  background: var(--surface-raised);
+}
 .employee-home .quick-actions-panel .quick-action {
   border: 1px solid color-mix(in srgb, var(--blue) 19%, var(--line));
   border-radius: 13px;
