@@ -32,8 +32,11 @@ use Illuminate\Database\Seeder;
  *   (annual 25 / sick 12 / unpaid 30).
  *
  * Idempotent: firstOrCreate keyed on the unique email, so re-running
- * the seeder on every deploy never duplicates anyone and never
- * overwrites HR edits.
+ * the seeder on every deploy never duplicates anyone. The seed-owned
+ * assignment fields (department_id, manager_id, tenant_id) are
+ * re-asserted on every run so department breakdowns converge to the
+ * canonical departments above; status and other fields are never
+ * overwritten, so HR edits to those survive deploys.
  */
 class DemoEmployeesSeeder extends Seeder
 {
@@ -133,6 +136,26 @@ class DemoEmployeesSeeder extends Seeder
                 'nationality_id' => 1,
                 'tenant_id' => $tenant->id,
             ]);
+
+            // Converge the seed-owned assignment on every run.
+            // firstOrCreate alone never corrects an existing row, so
+            // a demo employee created before the canonical
+            // departments existed (or moved by hand) kept a stale
+            // department_id forever, and department breakdowns
+            // showed legacy buckets (Sales/Product/Marketing/Human
+            // Resources) that are not seeded departments. Only the
+            // assignment is re-asserted; status etc. are untouched.
+            $assignment = [
+                'department_id' => $p['department_id'],
+                'manager_id' => $managers[$p['department_id']],
+                'tenant_id' => $tenant->id,
+            ];
+            foreach ($assignment as $field => $value) {
+                if ($employee->{$field} != $value) {
+                    $employee->update($assignment);
+                    break;
+                }
+            }
 
             // Same leave defaults as DatabaseSeeder (annual 25 / sick 12
             // / unpaid 30). This seeder runs after that loop, so the new

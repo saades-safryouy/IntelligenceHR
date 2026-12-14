@@ -53,12 +53,19 @@ class DatabaseSeeder extends Seeder
         };
 
         // --- Departments (ids are the short strings the frontend seeds use) ---
+        // employee_count is a legacy stored counter that nothing
+        // maintains; ApiPresenter computes the real headcount from
+        // the employees relation. It used to be seeded with the
+        // frontend mock's fictional figures (64/48/37/21/14), which
+        // the Departments page displayed as if real (184 total for
+        // 50 employees). Seed 0 so the column stops claiming a
+        // headcount nobody keeps up to date.
         $departments = [
-            ['id' => 'eng', 'name' => 'Engineering', 'code' => 'ENG', 'employee_count' => 64, 'budget' => 1200000, 'tenant_id' => $tenant->id],
-            ['id' => 'ops', 'name' => 'Operations', 'code' => 'OPS', 'employee_count' => 48, 'budget' => 800000, 'tenant_id' => $tenant->id],
-            ['id' => 'sales', 'name' => 'Commercial', 'code' => 'SAL', 'employee_count' => 37, 'budget' => 950000, 'tenant_id' => $tenant->id],
-            ['id' => 'finance', 'name' => 'Finance', 'code' => 'FIN', 'employee_count' => 21, 'budget' => 500000, 'tenant_id' => $tenant->id],
-            ['id' => 'people', 'name' => 'People & Culture', 'code' => 'PPL', 'employee_count' => 14, 'budget' => 300000, 'tenant_id' => $tenant->id],
+            ['id' => 'eng', 'name' => 'Engineering', 'code' => 'ENG', 'employee_count' => 0, 'budget' => 1200000, 'tenant_id' => $tenant->id],
+            ['id' => 'ops', 'name' => 'Operations', 'code' => 'OPS', 'employee_count' => 0, 'budget' => 800000, 'tenant_id' => $tenant->id],
+            ['id' => 'sales', 'name' => 'Commercial', 'code' => 'SAL', 'employee_count' => 0, 'budget' => 950000, 'tenant_id' => $tenant->id],
+            ['id' => 'finance', 'name' => 'Finance', 'code' => 'FIN', 'employee_count' => 0, 'budget' => 500000, 'tenant_id' => $tenant->id],
+            ['id' => 'people', 'name' => 'People & Culture', 'code' => 'PPL', 'employee_count' => 0, 'budget' => 300000, 'tenant_id' => $tenant->id],
         ];
         foreach ($departments as $d) {
             Department::updateOrCreate(['id' => $d['id']], $d);

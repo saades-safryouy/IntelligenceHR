@@ -160,6 +160,16 @@ class ApiPresenter
 
     public static function department(Department $d): array
     {
+        // Always the real headcount. The departments.employee_count
+        // column is a legacy stored counter (seeded with fictional
+        // frontend-mock figures: 64/48/37/21/14) that nothing
+        // maintains, so trusting it made the Departments page sum to
+        // 184 for 50 employees. The employees relation is
+        // tenant-scoped, so this counts only the current tenant.
+        $employeeCount = $d->relationLoaded('employees')
+            ? $d->employees->count()
+            : $d->employees()->count();
+
         return [
             'id' => $d->id,
             'name' => $d->name,
@@ -167,7 +177,7 @@ class ApiPresenter
             'description' => $d->description,
             'manager' => $d->manager?->fullName(),
             'manager_id' => $d->manager_id,
-            'employee_count' => $d->employee_count ?? $d->employees()->count(),
+            'employee_count' => $employeeCount,
             'budget' => $d->budget !== null ? (string) $d->budget : '$0',
             'parent_id' => $d->parent_id,
             'is_active' => (bool) $d->is_active,
