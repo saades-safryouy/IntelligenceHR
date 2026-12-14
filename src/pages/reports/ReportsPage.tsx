@@ -1,7 +1,7 @@
 import { Component, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Activity, AlertCircle, ArrowDownRight, ArrowUpRight, BriefcaseBusiness,
-  CalendarDays, CheckCircle2, Clock3, FileWarning, RefreshCw, Users,
+  CalendarDays, CheckCircle2, Clock3, RefreshCw, Users,
 } from 'lucide-react'
 import { PageHeader } from '../../components/common/PageHeader'
 import {
@@ -317,8 +317,6 @@ export function ReportsPage() {
           <StatRow label="Average completion time" value={data.workflow.averageCompletionHours === null ? '—' : `${data.workflow.averageCompletionHours} hrs`} />
         </Panel>
       </div>}
-
-      {Object.keys(data.limitations ?? {}).length > 0 && <div className="reports-limitations"><FileWarning size={16} /><div>{Object.values(data.limitations ?? {}).map(message => <p key={message}>{message}</p>)}</div></div>}
     </ReportsErrorBoundary>}
   </div>
 }
