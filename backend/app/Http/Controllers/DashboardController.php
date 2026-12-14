@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
+use App\Models\EmployeeDocument;
 use App\Models\Holiday;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
@@ -11,6 +12,7 @@ use App\Models\OffboardingCase;
 use App\Models\OnboardingCase;
 use App\Models\WorkflowInstance;
 use App\Support\ApiPresenter;
+use App\Support\AnalyticsBreakdowns;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -145,6 +147,38 @@ class DashboardController extends Controller
         $onboarding = OnboardingCase::whereIn('employee_id', $employeeIds)->get();
         $offboarding = OffboardingCase::whereIn('employee_id', $employeeIds)->get();
         $workflows = WorkflowInstance::whereBetween('submitted_at', [$from, $to])->get();
+        $documents = EmployeeDocument::whereIn('employee_id', $employeeIds)->get();
+
+        // Reports breakdowns (hires, tenure, gender, lifecycle,
+        // operations) — computed from the same scoped employee set as
+        // the rest of this response, via the pure AnalyticsBreakdowns
+        // service (unit-tested, no extra queries beyond $documents).
+        // Tenure/lifecycle "today" is the current date, not the period
+        // end: tenure is a point-in-time fact, and case durations run
+        // to when the case actually finished.
+        $today = now()->toDateString();
+        $joinedDates = $employees->pluck('joined_at')->all();
+        $caseShape = fn ($c) => [
+            'status' => $c->status,
+            'created_at' => $c->created_at?->toDateTimeString(),
+            'updated_at' => $c->updated_at?->toDateTimeString(),
+        ];
+        $hires = AnalyticsBreakdowns::hires($joinedDates, $from, $to, $today);
+        $tenure = AnalyticsBreakdowns::tenure($joinedDates, $today);
+        $gender = AnalyticsBreakdowns::gender($employees->pluck('gender')->all());
+        $lifecycle = AnalyticsBreakdowns::lifecycle(
+            $onboarding->map($caseShape)->all(),
+            $offboarding->map($caseShape)->all(),
+            $employees->count()
+        );
+        $operations = AnalyticsBreakdowns::operations(
+            $documents->map(fn ($d) => [
+                'status' => $d->status,
+                'expiry_date' => $d->expiry_date?->toDateString(),
+            ])->all(),
+            $today,
+            $workflows->count()
+        );
 
         $deptDist = $employees->groupBy(fn ($e) => $e->department?->name ?? 'Unassigned')
             ->map(fn ($g, $name) => ['name' => $name, 'total' => $g->count()])->values()->all();
@@ -224,6 +258,11 @@ class DashboardController extends Controller
                 'averageCompletionHours' => $avgHours,
                 'overdueSteps' => null,
             ],
+            'hires' => $hires,
+            'tenure' => $tenure,
+            'gender' => $gender,
+            'lifecycle' => $lifecycle,
+            'operations' => $operations,
             'limitations' => [
                 'payroll' => 'Payroll module has no API surface.',
                 'overdueSteps' => 'Step-level due dates are not modeled; overdueSteps is null.',
