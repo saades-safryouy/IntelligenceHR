@@ -60,15 +60,16 @@ function namedRows(value: unknown): Array<{ name: string; total: number }> {
  * Normalize the raw /api/v1/analytics/overview payload into a complete
  * AnalyticsOverview.
  *
- * The backend only returns the sections it computes (period, scope,
- * workforce, leave, onboarding, offboarding, workflow, limitations). The
- * Reports page also expects hires, tenure, gender, lifecycle and
- * operations — a raw payload therefore crashed the page the moment data
- * arrived (e.g. `data.hires.internalVsExternal` on `undefined`), which
- * unmounted the whole app because there is no error boundary. Normalizing
- * here keeps every consumer safe: real values where the API provides them,
- * honest empty defaults elsewhere, and a limitations entry explaining
- * which breakdowns are missing.
+ * The backend computes every section (period, scope, workforce, leave,
+ * onboarding, offboarding, workflow, hires, tenure, gender, lifecycle,
+ * operations) from the scoped, real tables. The defensive defaults below
+ * only matter if an older backend omits a section: real values where
+ * the API provides them, honest empty defaults elsewhere, and a
+ * limitations entry explaining which breakdowns are missing. One
+ * breakdown is knowingly never computed: hire source (internal vs
+ * external) — no employee or recruitment record carries a source, so
+ * the backend returns 0/0 and the Reports page says so instead of
+ * inventing a split.
  */
 export function normalizeAnalyticsOverview(raw: unknown): AnalyticsOverview {
   const root = asRecord(raw)

@@ -3,11 +3,12 @@ import {
   Activity, AlertCircle, ArrowDownRight, ArrowUpRight, BriefcaseBusiness,
   CalendarDays, CheckCircle2, Clock3, FileWarning, RefreshCw, Users,
 } from 'lucide-react'
-import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Legend,
-  ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from 'recharts'
 import { PageHeader } from '../../components/common/PageHeader'
+import {
+  ReportBarList, ReportDonutCard, ReportLineCard,
+} from '../../components/dashboard/ReportCharts'
+import type { ReportPoint, ReportRow } from '../../components/dashboard/ReportCharts'
+import { translations, useI18n } from '../../contexts/I18nContext'
 import { getAnalyticsOverview } from '../../data/analyticsApi'
 import type { AnalyticsOverview } from '../../data/analyticsRepository'
 import { isApiDataMode } from '../../lib/apiClient'
@@ -21,9 +22,6 @@ const tabs: Array<{ key: Tab; label: string }> = [
   { key: 'leave', label: 'Leave' }, { key: 'lifecycle', label: 'Lifecycle' },
   { key: 'operations', label: 'Operations' },
 ]
-const chartColors = ['#7891aa', '#9eafa9', '#a8b2bc', '#c0c7ce', '#d0d5da']
-const axisStyle = { fill: 'var(--muted)', fontSize: 11 }
-const tooltipStyle = { background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 6, color: 'var(--text)', fontSize: 12 }
 
 function Metric({ label, value, note, icon, accent = 'blue' }: { label: string; value: string; note: string; icon: React.ReactNode; accent?: string }) {
   return <article className={`reports-metric reports-metric-${accent}`}>
@@ -34,18 +32,6 @@ function Metric({ label, value, note, icon, accent = 'blue' }: { label: string; 
 
 function Panel({ title, subtitle, children, className = '' }: { title: string; subtitle?: string; children: React.ReactNode; className?: string }) {
   return <section className={`reports-panel ${className}`}><header className="reports-panel-head"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div></header>{children}</section>
-}
-
-function EmptyChart({ message = 'No records available for this period.' }: { message?: string }) {
-  return <div className="reports-empty-chart"><Activity size={20} /><span>{message}</span></div>
-}
-
-function ChartFrame({ children, height = 280 }: { children: React.ReactNode; height?: number }) {
-  return <div className="reports-chart" style={{ height }} dir="ltr">{children}</div>
-}
-
-function Distribution({ title, rows }: { title: string; rows: Array<{ label: string; value: number }> }) {
-  return <Panel title={title} subtitle="Employee count by category"><DistributionBars rows={rows} /></Panel>
 }
 
 /**
@@ -75,7 +61,15 @@ function formatMonth(value: string) {
   return new Intl.DateTimeFormat(undefined, { month: 'short', year: '2-digit' }).format(new Date(year, month - 1, 1))
 }
 
+function statusRowsFrom(record: Record<string, number>): ReportRow[] {
+  return Object.entries(record)
+    .map(([label, value]) => ({ label, value: Number(value) }))
+    .sort((a, b) => b.value - a.value)
+}
+
 export function ReportsPage() {
+  const { language } = useI18n()
+  const t = translations[language]
   const [tab, setTab] = useState<Tab>('workforce')
   const [from, setFrom] = useState(`${new Date().getFullYear()}-01-01`)
   const [to, setTo] = useState(new Date().toISOString().slice(0, 10))
@@ -104,8 +98,32 @@ export function ReportsPage() {
 
   const statusRows = useMemo(() => data?.workforce.statusDistribution?.map(row => ({ label: row.status, value: Number(row.total) })) ?? [], [data])
   const departmentRows = useMemo(() => data?.workforce.departmentDistribution?.map(row => ({ label: row.name, value: Number(row.total) })) ?? [], [data])
-  const leaveStatusRows = useMemo(() => Object.entries(data?.leave.byStatus ?? {}).map(([label, value]) => ({ label, value: Number(value) })), [data])
-  const hireSourceRows = useMemo(() => data?.hires?.internalVsExternal ? [{ label: 'Internal', value: data.hires.internalVsExternal.internal }, { label: 'External', value: data.hires.internalVsExternal.external }] : [], [data])
+  const leaveStatusRows = useMemo(() => statusRowsFrom(data?.leave.byStatus ?? {}), [data])
+  const onboardingStatusRows = useMemo(() => statusRowsFrom(data?.onboarding.byStatus ?? {}), [data])
+  const offboardingStatusRows = useMemo(() => statusRowsFrom(data?.offboarding.byStatus ?? {}), [data])
+  const workflowStatusRows = useMemo(() => statusRowsFrom(data?.workflow.byStatus ?? {}), [data])
+  const documentRows = useMemo(() => {
+    if (!data) return []
+    const { total, pending, expired } = data.operations.documents
+    const valid = Math.max(0, total - pending - expired)
+    return [
+      { label: 'Valid', value: valid },
+      { label: 'Pending review', value: pending },
+      { label: 'Expired', value: expired },
+    ]
+  }, [data])
+  const headcountPoints = useMemo<ReportPoint[]>(() => (data?.workforce.headcountTrend ?? []).map(row => ({
+    label: formatMonth(row.month), full: formatMonth(row.month), values: [Number(row.total)],
+  })), [data])
+  const cumulativePoints = useMemo<ReportPoint[]>(() => (data?.hires.cumulative ?? []).map(row => ({
+    label: row.year, full: row.year, values: [Number(row.total)],
+  })), [data])
+  const annualPoints = useMemo<ReportPoint[]>(() => (data?.hires.annual ?? []).map(row => ({
+    label: row.year, full: row.year, values: [Number(row.total)],
+  })), [data])
+  const leavePoints = useMemo<ReportPoint[]>(() => (data?.leave.monthlyTrend ?? []).map(row => ({
+    label: formatMonth(row.month), full: formatMonth(row.month), values: [Number(row.days), Number(row.requests)],
+  })), [data])
   const dateInvalid = Boolean(from && to && from > to)
 
   if (!isApiDataMode) return <div className="reports-page"><PageHeader eyebrow="REPORTS" title="HR reports" subtitle="Reports require the connected API." /></div>
@@ -147,32 +165,158 @@ export function ReportsPage() {
           <Metric label="Departures" value={data.workforce.departures === null ? '—' : String(data.workforce.departures)} note="Recorded in selected period" icon={<ArrowDownRight size={18} />} accent="orange" />
           <Metric label="On leave" value={String(data.workforce.onLeave)} note="Current employee status" icon={<CalendarDays size={18} />} accent="violet" />
         </div>
-        <div className="reports-grid reports-grid-wide">
-          <Panel title="Headcount over time" subtitle="Employee count at the end of each month" className="reports-panel-span-2">
-            {data.workforce.headcountTrend.length ? <ChartFrame height={310}><ResponsiveContainer width="100%" height="100%"><AreaChart data={data.workforce.headcountTrend} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
-              <defs><linearGradient id="reports-headcount-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7891aa" stopOpacity={0.18} /><stop offset="95%" stopColor="#7891aa" stopOpacity={0.01} /></linearGradient></defs>
-              <CartesianGrid stroke="var(--line)" vertical={false} /><XAxis dataKey="month" tickFormatter={formatMonth} tick={axisStyle} axisLine={false} tickLine={false} /><YAxis allowDecimals={false} tick={axisStyle} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} labelFormatter={formatMonth} /><Area type="linear" dataKey="total" name="Employees" stroke="#7891aa" strokeWidth={2} fill="url(#reports-headcount-fill)" activeDot={{ r: 4 }} />
-            </AreaChart></ResponsiveContainer></ChartFrame> : <EmptyChart />}
+        <div className="ref-charts-row">
+          <ReportLineCard
+            title={t.reportsHeadcountOverTime}
+            subtitle={t.reportsHeadcountNote}
+            points={headcountPoints}
+            series={[{ label: t.headcount, tone: 'head' }]}
+            emptyMessage={t.reportsNoData}
+          />
+          <ReportDonutCard
+            title={t.departmentDistribution}
+            subtitle={t.departmentDistributionNote}
+            rows={departmentRows}
+            centerLabel={t.employeesWord}
+            emptyMessage={t.reportsNoData}
+          />
+        </div>
+        <div className="reports-grid">
+          <Panel title={t.reportsEmploymentStatus} subtitle="Employees by current status" className="reports-panel-span-2">
+            <ReportBarList rows={statusRows} />
           </Panel>
-          <Panel title="Employees by department" subtitle="Current distribution"><DistributionBars rows={departmentRows} /></Panel>
-          <Distribution title="Employment status" rows={statusRows} />
         </div>
       </>}
 
-      {tab === 'cumulative' && <div className="reports-grid"><Panel title="Cumulative hires by year" subtitle="Recorded employee start dates, all available history" className="reports-panel-span-2"><YearChart rows={data.hires.cumulative} cumulative /></Panel></div>}
-      {tab === 'annual' && <div className="reports-grid"><Panel title="Annual hires" subtitle="Hires grouped by year within the selected reporting period" className="reports-panel-span-2"><YearChart rows={data.hires.annual} /></Panel></div>}
+      {tab === 'cumulative' && <div className="reports-grid"><div className="reports-panel-span-2">
+        <ReportLineCard
+          title={t.reportsCumulativeHires}
+          subtitle={t.reportsCumulativeHiresNote}
+          points={cumulativePoints}
+          series={[{ label: t.reportsCumulativeHires, tone: 'head' }]}
+          emptyMessage={t.reportsNoHireRecords}
+        />
+      </div></div>}
+      {tab === 'annual' && <div className="reports-grid"><div className="reports-panel-span-2">
+        <ReportLineCard
+          title={t.reportsAnnualHires}
+          subtitle={t.reportsAnnualHiresNote}
+          points={annualPoints}
+          series={[{ label: t.reportsAnnualHires, tone: 'head' }]}
+          emptyMessage={t.reportsNoHireRecords}
+        />
+      </div></div>}
 
-      {tab === 'tenure' && <div className="reports-grid"><Panel title="Tenure distribution" subtitle="Active employees grouped by length of service"><DistributionBars rows={data.tenure.distribution} /></Panel><Panel title="Average tenure" subtitle="Time since recorded start date"><div className="reports-feature-metric"><Clock3 size={21} /><strong>{data.tenure.averageMonths === null ? '—' : `${data.tenure.averageMonths}`}</strong><span>months</span><small>{data.tenure.averageMonths === null ? 'Not enough data to calculate.' : `${(data.tenure.averageMonths / 12).toFixed(1)} years on average`}</small></div></Panel></div>}
+      {tab === 'tenure' && <div className="reports-grid">
+        <ReportDonutCard
+          title={t.reportsTenureDistribution}
+          subtitle={t.reportsTenureNote}
+          rows={data.tenure.distribution}
+          centerLabel={t.employeesWord}
+          emptyMessage={t.reportsNoData}
+        />
+        <Panel title="Average tenure" subtitle="Time since recorded start date"><div className="reports-feature-metric"><Clock3 size={21} /><strong>{data.tenure.averageMonths === null ? '—' : `${data.tenure.averageMonths}`}</strong><span>months</span><small>{data.tenure.averageMonths === null ? 'Not enough data to calculate.' : `${(data.tenure.averageMonths / 12).toFixed(1)} years on average`}</small></div></Panel>
+      </div>}
 
-      {tab === 'gender' && <div className="reports-grid"><Distribution title="Gender distribution" rows={data.gender.distribution} /><Panel title="Representation indicator" subtitle="Simpson diversity index"><div className="reports-feature-metric"><Activity size={21} /><strong>{data.gender.diversityIndex === null ? '—' : data.gender.diversityIndex.toFixed(3)}</strong><span>index</span><small>Higher values indicate a more evenly distributed representation. This is a descriptive statistic, not a target.</small></div></Panel></div>}
+      {tab === 'gender' && <div className="reports-grid">
+        <ReportDonutCard
+          title={t.reportsGenderDistribution}
+          subtitle={t.reportsGenderNote}
+          rows={data.gender.distribution}
+          centerLabel={t.employeesWord}
+          emptyMessage={t.reportsNoData}
+        />
+        <Panel title="Representation indicator" subtitle="Simpson diversity index"><div className="reports-feature-metric"><Activity size={21} /><strong>{data.gender.diversityIndex === null ? '—' : data.gender.diversityIndex.toFixed(3)}</strong><span>index</span><small>Higher values indicate a more evenly distributed representation. This is a descriptive statistic, not a target.</small></div></Panel>
+      </div>}
 
-      {tab === 'internal' && <div className="reports-grid"><Distribution title="Hire source breakdown" rows={hireSourceRows} /><Panel title="Hire source totals" subtitle="Hires in the selected reporting period"><StatRow label="Internal hires" value={data.hires.internalVsExternal.internal} /><StatRow label="External hires" value={data.hires.internalVsExternal.external} /><StatRow label="Total classified hires" value={data.hires.internalVsExternal.internal + data.hires.internalVsExternal.external} /><p className="reports-note">Classification follows the employee’s recorded hire source. Review employee records where a source has not been assigned.</p></Panel></div>}
+      {tab === 'internal' && <div className="reports-grid">
+        <Panel title={t.reportsHireSource} subtitle="Hires in the selected reporting period" className="reports-panel-span-2">
+          <StatRow label="Internal hires" value={data.hires.internalVsExternal.internal} />
+          <StatRow label="External hires" value={data.hires.internalVsExternal.external} />
+          <StatRow label="Total classified hires" value={data.hires.internalVsExternal.internal + data.hires.internalVsExternal.external} />
+          <p className="reports-note">{t.reportsHireSourceNote}</p>
+        </Panel>
+      </div>}
 
-      {tab === 'leave' && <div className="reports-grid"><Panel title="Leave requests by month" subtitle="Approved leave days and request volume" className="reports-panel-span-2">{data.leave.monthlyTrend.length ? <ChartFrame height={300}><ResponsiveContainer width="100%" height="100%"><BarChart data={data.leave.monthlyTrend} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}><CartesianGrid stroke="var(--line)" vertical={false} /><XAxis dataKey="month" tickFormatter={formatMonth} tick={axisStyle} axisLine={false} tickLine={false} /><YAxis yAxisId="days" allowDecimals={false} tick={axisStyle} axisLine={false} tickLine={false} /><YAxis yAxisId="requests" orientation="right" allowDecimals={false} tick={axisStyle} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} labelFormatter={formatMonth} /><Legend /><Bar yAxisId="days" dataKey="days" name="Approved days" fill="#7891aa" radius={[3, 3, 0, 0]} /><Bar yAxisId="requests" dataKey="requests" name="Requests" fill="#a8b2bc" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></ChartFrame> : <EmptyChart />}</Panel><Distribution title="Requests by status" rows={leaveStatusRows} /><Panel title="Leave indicators" subtitle="Selected reporting period"><StatRow label="Approved leave days" value={data.leave.approvedDays} /><StatRow label="Absence rate" value={data.leave.absenceRate === null ? '—' : `${data.leave.absenceRate}%`} /><StatRow label="Upcoming absences" value={data.leave.upcomingAbsences} /></Panel></div>}
+      {tab === 'leave' && <>
+        <div className="ref-charts-row">
+          <ReportLineCard
+            title={t.reportsLeaveByMonth}
+            subtitle={t.reportsLeaveByMonthNote}
+            points={leavePoints}
+            series={[{ label: t.reportsApprovedDays, tone: 'head' }, { label: t.reportsRequests, tone: 'hires' }]}
+            emptyMessage={t.reportsNoData}
+          />
+          <ReportDonutCard
+            title="Requests by status"
+            subtitle="Leave requests in the selected period"
+            rows={leaveStatusRows}
+            centerLabel={t.reportsRequests}
+            emptyMessage={t.reportsNoData}
+          />
+        </div>
+        <div className="reports-grid">
+          <Panel title="Leave indicators" subtitle="Selected reporting period" className="reports-panel-span-2">
+            <StatRow label="Approved leave days" value={data.leave.approvedDays} />
+            <StatRow label="Absence rate" value={data.leave.absenceRate === null ? '—' : `${data.leave.absenceRate}%`} />
+            <StatRow label="Upcoming absences" value={data.leave.upcomingAbsences} />
+          </Panel>
+        </div>
+      </>}
 
-      {tab === 'lifecycle' && <div className="reports-grid"><Panel title="Onboarding" subtitle="New employee experience"><StatRow label="Active cases" value={data.lifecycle.onboarding.active} /><StatRow label="Completed cases" value={data.lifecycle.onboarding.completed} /><StatRow label="Average duration" value={data.lifecycle.onboarding.avgDays === null ? '—' : `${data.lifecycle.onboarding.avgDays} days`} /></Panel><Panel title="Offboarding" subtitle="Employee exit process"><StatRow label="Active cases" value={data.lifecycle.offboarding.active} /><StatRow label="Completed cases" value={data.lifecycle.offboarding.completed} /><StatRow label="Average duration" value={data.lifecycle.offboarding.avgDays === null ? '—' : `${data.lifecycle.offboarding.avgDays} days`} /></Panel><Panel title="Retention & turnover" subtitle="Based on employee records in scope"><div className="reports-rate-pair"><div><span>Retention</span><strong>{data.lifecycle.retention.rate === null ? '—' : `${data.lifecycle.retention.rate}%`}</strong></div><div><span>Turnover</span><strong>{data.lifecycle.retention.turnover === null ? '—' : `${data.lifecycle.retention.turnover}%`}</strong></div></div>{data.offboarding.reasons.length > 0 && <div className="reports-reasons"><h3>Recorded exit reasons</h3>{data.offboarding.reasons.slice(0, 5).map(row => <div className="reports-reason-item" key={row.reason}><span>{row.reason}</span><strong>{row.total}</strong></div>)}</div>}</Panel></div>}
+      {tab === 'lifecycle' && <div className="reports-grid">
+        <ReportDonutCard
+          title={t.reportsOnboardingByStatus}
+          subtitle="Onboarding cases in scope"
+          rows={onboardingStatusRows}
+          centerLabel={t.reportsCases}
+          emptyMessage={t.reportsNoData}
+        />
+        <ReportDonutCard
+          title={t.reportsOffboardingByStatus}
+          subtitle="Offboarding cases in scope"
+          rows={offboardingStatusRows}
+          centerLabel={t.reportsCases}
+          emptyMessage={t.reportsNoData}
+        />
+        <Panel title="Onboarding" subtitle="New employee experience">
+          <StatRow label="Active cases" value={data.lifecycle.onboarding.active} />
+          <StatRow label="Completed cases" value={data.lifecycle.onboarding.completed} />
+          <StatRow label="Average duration" value={data.lifecycle.onboarding.avgDays === null ? '—' : `${data.lifecycle.onboarding.avgDays} days`} />
+        </Panel>
+        <Panel title="Offboarding" subtitle="Employee exit process">
+          <StatRow label="Active cases" value={data.lifecycle.offboarding.active} />
+          <StatRow label="Completed cases" value={data.lifecycle.offboarding.completed} />
+          <StatRow label="Average duration" value={data.lifecycle.offboarding.avgDays === null ? '—' : `${data.lifecycle.offboarding.avgDays} days`} />
+        </Panel>
+        <Panel title="Retention & turnover" subtitle="Based on employee records in scope" className="reports-panel-span-2">
+          <div className="reports-rate-pair"><div><span>Retention</span><strong>{data.lifecycle.retention.rate === null ? '—' : `${data.lifecycle.retention.rate}%`}</strong></div><div><span>Turnover</span><strong>{data.lifecycle.retention.turnover === null ? '—' : `${data.lifecycle.retention.turnover}%`}</strong></div></div>
+          {data.offboarding.reasons.length > 0 && <div className="reports-reasons"><h3>Recorded exit reasons</h3>{data.offboarding.reasons.slice(0, 5).map(row => <div className="reports-reason-item" key={row.reason}><span>{row.reason}</span><strong>{row.total}</strong></div>)}</div>}
+        </Panel>
+      </div>}
 
-      {tab === 'operations' && <div className="reports-grid"><Panel title="Document operations" subtitle="Employee document review and expiry"><StatRow label="Total documents" value={data.operations.documents.total} /><StatRow label="Pending review" value={data.operations.documents.pending} /><StatRow label="Expired documents" value={data.operations.documents.expired} /><div className="reports-compliance"><div><span>Document compliance</span><strong>{data.operations.compliance.rate === null ? '—' : `${data.operations.compliance.rate}%`}</strong></div>{data.operations.compliance.rate !== null && <div className="reports-compliance-track"><i style={{ width: `${Math.max(0, Math.min(100, data.operations.compliance.rate))}%` }} /></div>}</div></Panel><Panel title="Workflow activity" subtitle="Workflow records in the selected period"><div className="reports-feature-metric"><BriefcaseBusiness size={21} /><strong>{data.operations.automation.workflows}</strong><span>workflows</span><small>{data.operations.automation.automationRate === null ? (data.operations.automation.workflows > 0 ? 'Automation rate is not tracked for these workflows.' : 'No workflow records in this period.') : `${data.operations.automation.automationRate}% recorded automation rate`}</small></div><div className="reports-divider" /><StatRow label="Overdue workflow steps" value={data.workflow.overdueSteps ?? '—'} /><StatRow label="Average completion time" value={data.workflow.averageCompletionHours === null ? '—' : `${data.workflow.averageCompletionHours} hrs`} /></Panel></div>}
+      {tab === 'operations' && <div className="reports-grid">
+        <ReportDonutCard
+          title={t.reportsDocumentStatus}
+          subtitle="Employee documents by review and expiry state"
+          rows={documentRows}
+          centerLabel={t.reportsDocuments}
+          emptyMessage={t.reportsNoData}
+        />
+        <Panel title="Document operations" subtitle="Employee document review and expiry">
+          <StatRow label="Total documents" value={data.operations.documents.total} />
+          <StatRow label="Pending review" value={data.operations.documents.pending} />
+          <StatRow label="Expired documents" value={data.operations.documents.expired} />
+          <div className="reports-compliance"><div><span>Document compliance</span><strong>{data.operations.compliance.rate === null ? '—' : `${data.operations.compliance.rate}%`}</strong></div>{data.operations.compliance.rate !== null && <div className="reports-compliance-track"><i style={{ width: `${Math.max(0, Math.min(100, data.operations.compliance.rate))}%` }} /></div>}</div>
+        </Panel>
+        <Panel title="Workflow activity" subtitle="Workflow records in the selected period" className="reports-panel-span-2">
+          <div className="reports-feature-metric" style={{ minHeight: 0, padding: '4px 0 14px' }}><BriefcaseBusiness size={21} /><strong>{data.operations.automation.workflows}</strong><span>workflows</span><small>{data.operations.automation.automationRate === null ? (data.operations.automation.workflows > 0 ? 'Automation rate is not tracked for these workflows.' : 'No workflow records in this period.') : `${data.operations.automation.automationRate}% recorded automation rate`}</small></div>
+          <ReportBarList rows={workflowStatusRows} />
+          <div className="reports-divider" />
+          <StatRow label="Overdue workflow steps" value={data.workflow.overdueSteps ?? '—'} />
+          <StatRow label="Average completion time" value={data.workflow.averageCompletionHours === null ? '—' : `${data.workflow.averageCompletionHours} hrs`} />
+        </Panel>
+      </div>}
 
       {Object.keys(data.limitations ?? {}).length > 0 && <div className="reports-limitations"><FileWarning size={16} /><div>{Object.values(data.limitations ?? {}).map(message => <p key={message}>{message}</p>)}</div></div>}
     </ReportsErrorBoundary>}
@@ -181,15 +325,4 @@ export function ReportsPage() {
 
 function StatRow({ label, value }: { label: string; value: string | number }) {
   return <div className="reports-stat-row"><span>{label}</span><strong>{value}</strong></div>
-}
-
-function DistributionBars({ rows }: { rows: Array<{ label: string; value: number }> }) {
-  if (!rows?.length) return <EmptyChart />
-  const max = Math.max(1, ...rows.map(row => row.value))
-  return <div className="reports-bars-list">{rows.map((row, index) => <div className="reports-bar-row" key={row.label}><div className="reports-bar-label"><span>{row.label}</span><strong>{row.value}</strong></div><div className="reports-bar-track"><i style={{ width: `${Math.round(row.value / max * 100)}%`, background: chartColors[index % chartColors.length] }} /></div></div>)}</div>
-}
-
-function YearChart({ rows, cumulative = false }: { rows: Array<{ year: string; total: number }>; cumulative?: boolean }) {
-  if (!rows?.length) return <EmptyChart message="No hire records were found for this period." />
-  return <ChartFrame height={320}><ResponsiveContainer width="100%" height="100%"><BarChart data={rows} margin={{ top: 12, right: 12, left: -18, bottom: 0 }}><CartesianGrid stroke="var(--line)" vertical={false} /><XAxis dataKey="year" tick={axisStyle} axisLine={false} tickLine={false} /><YAxis allowDecimals={false} tick={axisStyle} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} /><Bar dataKey="total" name={cumulative ? 'Cumulative hires' : 'Hires'} fill="#7891aa" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></ChartFrame>
 }

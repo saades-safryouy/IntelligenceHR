@@ -203,13 +203,19 @@
 }
 
 /* ---------- charts row: line chart + donut ---------- */
-.page.dashboard-page.ref-dashboard .ref-charts-row {
+/* The chart card shell is shared with the Reports page, which renders
+   the same dashboard chart design (ReportCharts.tsx). Reports uses its
+   own `.reports-page` root, so each chart selector below also matches
+   there; every other rule in this file stays dashboard-only. */
+.page.dashboard-page.ref-dashboard .ref-charts-row,
+.reports-page .ref-charts-row {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   gap: 16px;
 }
 
-.page.dashboard-page.ref-dashboard .ref-chart-card {
+.page.dashboard-page.ref-dashboard .ref-chart-card,
+.reports-page .ref-chart-card {
   min-width: 0;
   padding: 20px 22px;
   background: var(--surface);
@@ -217,7 +223,8 @@
   border-radius: 10px;
 }
 
-.page.dashboard-page.ref-dashboard .ref-chart-head {
+.page.dashboard-page.ref-dashboard .ref-chart-head,
+.reports-page .ref-chart-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -225,7 +232,8 @@
   margin-bottom: 16px;
 }
 
-.page.dashboard-page.ref-dashboard .ref-chart-head h2 {
+.page.dashboard-page.ref-dashboard .ref-chart-head h2,
+.reports-page .ref-chart-head h2 {
   margin: 0 0 4px;
   color: var(--text);
   font-size: 15px;
@@ -233,20 +241,23 @@
   letter-spacing: -0.2px;
 }
 
-.page.dashboard-page.ref-dashboard .ref-chart-head p {
+.page.dashboard-page.ref-dashboard .ref-chart-head p,
+.reports-page .ref-chart-head p {
   margin: 0;
   color: var(--muted);
   font-size: 12px;
 }
 
-.page.dashboard-page.ref-dashboard .ref-legend-chips {
+.page.dashboard-page.ref-dashboard .ref-legend-chips,
+.reports-page .ref-legend-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }
 
-.page.dashboard-page.ref-dashboard .ref-legend-chip {
+.page.dashboard-page.ref-dashboard .ref-legend-chip,
+.reports-page .ref-legend-chip {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -259,7 +270,8 @@
   font-weight: 600;
 }
 
-.page.dashboard-page.ref-dashboard .ref-legend-chip i {
+.page.dashboard-page.ref-dashboard .ref-legend-chip i,
+.reports-page .ref-legend-chip i {
   width: 16px;
   height: 3px;
   border-radius: 2px;
@@ -288,7 +300,8 @@
 
 /* ---------- responsive ---------- */
 @media (max-width: 960px) {
-  .page.dashboard-page.ref-dashboard .ref-charts-row {
+  .page.dashboard-page.ref-dashboard .ref-charts-row,
+  .reports-page .ref-charts-row {
     grid-template-columns: minmax(0, 1fr);
   }
 
