@@ -191,4 +191,50 @@ final class AnalyticsBreakdownsTest extends TestCase
         $this->assertSame(['total' => 0, 'pending' => 0, 'expired' => 0], $result['documents']);
         $this->assertNull($result['compliance']['rate']);
     }
+
+    public function test_leave_monthly_trend_pending_only_month_is_zero_not_approved_days(): void
+    {
+        // Live regression (14 Dec 2026): one 2-day request starting
+        // 2026-11-24, still pending. The chart showed "approved
+        // days 2" while the approved-days indicator said 0.
+        $result = AnalyticsBreakdowns::leaveMonthlyTrend([
+            ['status' => 'pending', 'start_date' => '2026-11-24', 'duration' => 2],
+        ]);
+
+        $this->assertSame([
+            ['month' => '2026-11', 'days' => 0.0, 'requests' => 0],
+        ], $result);
+    }
+
+    public function test_leave_monthly_trend_counts_approved_only_and_reconciles(): void
+    {
+        // Hand-computed: Oct approved 1.5d x1 (pending 10d ignored);
+        // Nov approved 2d + 0.5d x2 (rejected 5d ignored). Series
+        // sums: days 1.5 + 2.5 = 4.0 approved days, requests 1 + 2
+        // = 3 approved requests — the same basis as the approvedDays
+        // indicator and the by-status approved count.
+        $result = AnalyticsBreakdowns::leaveMonthlyTrend([
+            ['status' => 'approved', 'start_date' => '2026-11-24', 'duration' => 2],
+            ['status' => 'pending', 'start_date' => '2026-10-05', 'duration' => 10],
+            ['status' => 'approved', 'start_date' => '2026-10-12', 'duration' => 1.5],
+            ['status' => 'rejected', 'start_date' => '2026-11-02', 'duration' => 5],
+            ['status' => 'approved', 'start_date' => '2026-11-27', 'duration' => 0.5],
+        ]);
+
+        $this->assertSame([
+            ['month' => '2026-10', 'days' => 1.5, 'requests' => 1],
+            ['month' => '2026-11', 'days' => 2.5, 'requests' => 2],
+        ], $result);
+        $this->assertSame(4.0, array_sum(array_column($result, 'days')));
+        $this->assertSame(3, array_sum(array_column($result, 'requests')));
+    }
+
+    public function test_leave_monthly_trend_empty_and_unparseable_rows(): void
+    {
+        $this->assertSame([], AnalyticsBreakdowns::leaveMonthlyTrend([]));
+        $this->assertSame([], AnalyticsBreakdowns::leaveMonthlyTrend([
+            ['status' => 'approved', 'start_date' => null, 'duration' => 3],
+            ['status' => 'approved', 'start_date' => '', 'duration' => 3],
+        ]));
+    }
 }

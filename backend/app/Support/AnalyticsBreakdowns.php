@@ -30,6 +30,12 @@ use Carbon\Carbon;
  * - Retention/turnover are computed from completed offboarding cases
  *   over the in-scope headcount (same completed-case count as
  *   workforce.departures).
+ * - The leave monthly trend counts APPROVED requests only (days and
+ *   requests), matching the approvedDays indicator and the approved
+ *   slice of the by-status counts. Months that only have pending or
+ *   rejected requests still appear, with 0 days / 0 requests, so the
+ *   series sums reconcile with the indicator instead of silently
+ *   relabelling unapproved leave as approved.
  */
 class AnalyticsBreakdowns
 {
@@ -171,6 +177,36 @@ class AnalyticsBreakdowns
         }
 
         return ['distribution' => $distribution, 'diversityIndex' => $index];
+    }
+
+    /**
+     * Approved leave days + approved request count by start month.
+     * Leave rows are plain arrays with 'status', 'start_date' and
+     * 'duration'. Returns:
+     * [['month' => '2026-11', 'days' => 2.0, 'requests' => 1], ...]
+     * sorted by month. Only status 'approved' contributes to days and
+     * requests; a month whose requests are all pending/rejected is
+     * kept as a 0/0 point. Rows without a parseable start date are
+     * skipped (they cannot be placed in a month).
+     */
+    public static function leaveMonthlyTrend(array $leaves): array
+    {
+        $byMonth = [];
+        foreach ($leaves as $leave) {
+            $start = self::parseDate($leave['start_date'] ?? null);
+            if ($start === null) {
+                continue;
+            }
+            $month = $start->format('Y-m');
+            $byMonth[$month] ??= ['month' => $month, 'days' => 0.0, 'requests' => 0];
+            if (($leave['status'] ?? null) === 'approved') {
+                $byMonth[$month]['days'] += (float) ($leave['duration'] ?? 0);
+                $byMonth[$month]['requests']++;
+            }
+        }
+        ksort($byMonth);
+
+        return array_values($byMonth);
     }
 
     /**

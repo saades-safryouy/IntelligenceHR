@@ -201,7 +201,6 @@ class DashboardController extends Controller
 
         $leaveByType = $leaves->groupBy('leave_type_id')->map->count()->all();
         $approvedDays = (float) $leaves->where('status', 'approved')->sum('duration');
-        $totalDays = (float) $leaves->sum('duration');
 
         $onboardingTasks = $onboarding->flatMap(fn ($c) => $c->tasks);
         $offReasons = $offboarding->groupBy('reason')
@@ -231,10 +230,20 @@ class DashboardController extends Controller
             'leave' => [
                 'byStatus' => $leaves->groupBy('status')->map->count()->all(),
                 'byType' => $leaveByType,
-                'monthlyTrend' => $leaves->groupBy(fn ($l) => Carbon::parse($l->start_date)->format('Y-m'))
-                    ->map(fn ($g, $m) => ['month' => $m, 'days' => (float) $g->sum('duration'), 'requests' => $g->count()])->values()->all(),
+                // Approved-only, same basis as approvedDays below and
+                // the approved slice of byStatus: the chart is labelled
+                // "Approved leave days", so pending/rejected requests
+                // must not contribute days or requests here.
+                'monthlyTrend' => AnalyticsBreakdowns::leaveMonthlyTrend($leaves->map(fn ($l) => [
+                    'status' => $l->status,
+                    'start_date' => $l->start_date,
+                    'duration' => $l->duration,
+                ])->all()),
                 'approvedDays' => $approvedDays,
-                'absenceRate' => $totalDays > 0 ? round($approvedDays / max(1, $employees->count() * 22) * 100, 2) : null,
+                // Numerator is approved days only. Null only when there
+                // are no leave requests at all in the period; requests
+                // with none approved are a real 0% absence rate.
+                'absenceRate' => $leaves->isNotEmpty() ? round($approvedDays / max(1, $employees->count() * 22) * 100, 2) : null,
                 'upcomingAbsences' => LeaveRequest::whereIn('employee_id', $employeeIds)->where('start_date', '>', $to)->where('status', 'approved')->count(),
             ],
             'onboarding' => [
