@@ -1612,3 +1612,19 @@ tbody tr:hover { background:var(--surface-hover); }
   --muted: #64748b;
   --muted-2: #94a3b8;
 }
+
+/* Light theme: neutral card/panel/tile washes (dark keeps blue). */
+.app.light .dashboard-page .kpi-card,.app.light .employee-home .kpi-card,.app.light .dashboard-page .panel,.app.light .employee-home .panel{border-color:var(--line)}
+.app.light .dashboard-page .kpi-card,.app.light .employee-home .kpi-card{background:linear-gradient(145deg,#f5f5f5,var(--surface) 58%)}
+.app.light .kpi-card::after{background:radial-gradient(circle,rgba(0,0,0,.05),transparent 70%)}
+.app.light .dashboard-page .kpi-card::after,.app.light .employee-home .kpi-card::after{border-color:rgba(0,0,0,.08);box-shadow:0 0 0 13px rgba(0,0,0,.03),0 0 0 28px rgba(0,0,0,.025)}
+.app.light .dashboard-page .kpi-card:hover,.app.light .employee-home .kpi-card:hover{box-shadow:0 21px 42px rgba(0,0,0,.12),0 5px 12px rgba(0,0,0,.06)}
+.app.light .dashboard-page .panel,.app.light .employee-home .panel{background:linear-gradient(145deg,#f9f9f9,var(--surface) 55%)}
+.app.light .dashboard-page .panel-title,.app.light .employee-home .panel-title{border-bottom-color:var(--line)}
+.app.light .employee-home .quick-actions-panel .quick-action{border-color:var(--line);background:linear-gradient(145deg,#f6f6f6,var(--surface-raised));box-shadow:0 7px 16px rgba(0,0,0,.06),inset 0 1px rgba(255,255,255,.12)}
+.app.light .employee-home .quick-actions-panel .quick-action:hover{box-shadow:0 13px 23px rgba(0,0,0,.1)}
+.app.light .module-hero{border-color:var(--line);background:linear-gradient(110deg,rgba(0,0,0,.04),transparent 70%),var(--surface);box-shadow:0 12px 35px rgba(0,0,0,.08)}
+.app.light .employee-profile-page .profile-heading{background:linear-gradient(110deg,rgba(0,0,0,.04),transparent 65%),var(--surface-raised)}
+.app.light .employee-profile-page .profile-completion-card::after{background:radial-gradient(circle,rgba(0,0,0,.07),transparent 70%)}
+.app.light .employee-showcase-hero{background:radial-gradient(ellipse at 2% 0%,rgba(0,0,0,.05),transparent 42%),linear-gradient(125deg,var(--surface),var(--surface-raised))}
+.app.light .employee-showcase-hero::after{border-color:rgba(0,0,0,.07);box-shadow:0 0 0 28px rgba(0,0,0,.025),0 0 0 58px rgba(0,0,0,.018)}
