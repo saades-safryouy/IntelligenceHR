@@ -188,6 +188,50 @@ export function LoginPage({
                 className="button secondary"
                 style={{ padding: '6px 12px', fontSize: '12px' }}
                 onClick={() => {
+                  setEmail('demo.hr.manager@intelligence-rh.example.test')
+                  setPassword('TestPassword2026!')
+                }}
+              >
+                HR Manager
+              </button>
+              <button
+                type="button"
+                className="button secondary"
+                style={{ padding: '6px 12px', fontSize: '12px' }}
+                onClick={() => {
+                  setEmail('demo.super.admin@intelligence-rh.example.test')
+                  setPassword('TestPassword2026!')
+                }}
+              >
+                Super Admin
+              </button>
+              <button
+                type="button"
+                className="button secondary"
+                style={{ padding: '6px 12px', fontSize: '12px' }}
+                onClick={() => {
+                  setEmail('demo.platform.admin@intelligence-rh.example.test')
+                  setPassword('TestPassword2026!')
+                }}
+              >
+                Platform Admin
+              </button>
+              <button
+                type="button"
+                className="button secondary"
+                style={{ padding: '6px 12px', fontSize: '12px' }}
+                onClick={() => {
+                  setEmail('demo.tenant.admin@intelligence-rh.example.test')
+                  setPassword('TestPassword2026!')
+                }}
+              >
+                Tenant Admin
+              </button>
+              <button
+                type="button"
+                className="button secondary"
+                style={{ padding: '6px 12px', fontSize: '12px' }}
+                onClick={() => {
                   setEmail('demo.manager.01@intelligence-rh.example.test')
                   setPassword('TestPassword2026!')
                 }}

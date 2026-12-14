@@ -39,6 +39,11 @@ function toApiSessionUser(principal: ApiPrincipal, permissionsList: string[] = [
     'workflow-approver': 'Manager',
     'local-it': 'Local IT',
     isd: 'ISD',
+    // Admin roles: without these entries the users default to Employee
+    // and are bounced out of the admin shell. Backend permissions still
+    // scope what data they can see.
+    'platform-admin': 'HR Administrator',
+    'tenant-admin': 'HR Administrator',
   }
 
   const mappedRoles = new Set(principal.roles.map((key) => roleNames[key.toLowerCase()]).filter(Boolean))
