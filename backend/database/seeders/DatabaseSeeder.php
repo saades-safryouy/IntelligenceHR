@@ -117,6 +117,10 @@ class DatabaseSeeder extends Seeder
         // it — they are role-gated out of the employee portal).
         foreach ([
             ['email' => 'demo.hr.admin@intelligence-rh.example.test', 'name' => 'Demo HR Admin', 'roles' => ['hr-admin'], 'employee_id' => null],
+            ['email' => 'demo.hr.manager@intelligence-rh.example.test', 'name' => 'Demo HR Manager', 'roles' => ['hr-manager'], 'employee_id' => null],
+            ['email' => 'demo.super.admin@intelligence-rh.example.test', 'name' => 'Demo Super Admin', 'roles' => ['super-admin'], 'employee_id' => null],
+            ['email' => 'demo.platform.admin@intelligence-rh.example.test', 'name' => 'Demo Platform Admin', 'roles' => ['platform-admin'], 'employee_id' => null],
+            ['email' => 'demo.tenant.admin@intelligence-rh.example.test', 'name' => 'Demo Tenant Admin', 'roles' => ['tenant-admin'], 'employee_id' => null],
             ['email' => 'demo.manager.01@intelligence-rh.example.test', 'name' => 'Demo Manager', 'roles' => ['manager'], 'employee_id' => null],
             ['email' => 'demo.employee.01@intelligence-rh.example.test', 'name' => 'Demo Employee', 'roles' => ['employee'], 'employee_id' => 1047],
         ] as $demo) {
