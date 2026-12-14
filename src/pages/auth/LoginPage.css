@@ -1,0 +1,65 @@
+/* Login submit spinner, waking-server note and error banner.
+   Kept out of App.css (near the push size limit). */
+.login-form-wrap .submit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.login-spinner {
+  inline-size: 16px;
+  block-size: 16px;
+  flex: none;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-block-start-color: #ffffff;
+  border-radius: 50%;
+  animation: login-spin 800ms linear infinite;
+}
+
+@keyframes login-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-spinner {
+    border-color: #ffffff;
+    animation: login-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes login-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.login-waking-note {
+  margin: 10px 0 0;
+  color: var(--muted, #6b7280);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.login-form-wrap .login-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  background: rgba(220, 38, 38, 0.08);
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.login-error svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.app.dark .login-form-wrap .login-error {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(220, 38, 38, 0.16);
+  color: #fca5a5;
+}

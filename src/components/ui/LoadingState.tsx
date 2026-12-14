@@ -10,7 +10,7 @@ interface LoadingStateProps {
 }
 
 export function LoadingState({
-  label = 'Loading...',
+  label = 'Loading…',
   description,
   page = true,
 }: LoadingStateProps) {

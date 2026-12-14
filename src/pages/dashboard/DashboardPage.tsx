@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom'
 import { Event } from '../../components/dashboard/Event'
 import { Activity } from '../../components/dashboard/Activity'
 import { PanelTitle } from '../../components/common/PanelTitle'
+import { LoadingState } from '../../components/ui/LoadingState'
 import { KpiStrip } from '../../components/dashboard/KpiStrip'
 import {
   generateExportCsv,
@@ -290,11 +291,7 @@ export function DashboardPage() {
   // Early returns: safe here because all hooks have already been called.
   // ---------------------------------------------------------------------------
   if (isApiDataMode && isLoading) {
-    return (
-      <div className="page">
-        <div className="empty-block">{'Loading...'}</div>
-      </div>
-    )
+    return <LoadingState label="Loading dashboard…" description="Fetching the latest workforce data." />
   }
 
   if (isApiDataMode && apiError) {
@@ -322,7 +319,7 @@ export function DashboardPage() {
             disabled={isExporting}
           >
             <FileText size={16} />
-            {isExporting ? 'Exporting...' : t.export}
+            {isExporting ? 'Exporting…' : t.export}
           </button>
 
           <button className="button primary" onClick={handleCreateRequest}>

@@ -22,6 +22,7 @@ import { useI18n } from '../../contexts/I18nContext'
 import { useAuth } from '../../contexts/authHooks'
 import { NATIONALITIES } from '../../types/models'
 import { formatDate } from '../../utils/dates'
+import './PeoplePage.css'
 
 type ColumnFilter = string | { from?: string; to?: string } | { operator: 'eq' | 'gt' | 'gte' | 'lt' | 'lte'; value: number }
 type PeopleColumn = {
@@ -285,17 +286,17 @@ export function PeoplePage() {
     if (column.kind === 'date') {
       const range = typeof filter === 'object' && filter && !('operator' in filter) ? filter : {}
       return <div className="people-date-filter">
-        <input aria-label={`${column.label} ${copy.from}`} title={`${column.label} ${copy.from}`} type="date" value={range.from ?? ''} onChange={(event) => updateFilter(column.filterKey, { ...range, from: event.target.value })} />
-        <input aria-label={`${column.label} ${copy.to}`} title={`${column.label} ${copy.to}`} type="date" value={range.to ?? ''} onChange={(event) => updateFilter(column.filterKey, { ...range, to: event.target.value })} />
+        <input disabled={loading} aria-label={`${column.label} ${copy.from}`} title={`${column.label} ${copy.from}`} type="date" value={range.from ?? ''} onChange={(event) => updateFilter(column.filterKey, { ...range, from: event.target.value })} />
+        <input disabled={loading} aria-label={`${column.label} ${copy.to}`} title={`${column.label} ${copy.to}`} type="date" value={range.to ?? ''} onChange={(event) => updateFilter(column.filterKey, { ...range, to: event.target.value })} />
       </div>
     }
     if (column.kind === 'number') {
       const numeric = typeof filter === 'object' && filter && 'operator' in filter ? filter : { operator: 'eq' as const, value: 0 }
       return <div className="people-number-filter">
-        <select aria-label={`${column.label} ${copy.operator}`} value={numeric.operator} onChange={(event) => updateFilter(column.filterKey, { ...numeric, operator: event.target.value as typeof numeric.operator })}>
+        <select disabled={loading} aria-label={`${column.label} ${copy.operator}`} value={numeric.operator} onChange={(event) => updateFilter(column.filterKey, { ...numeric, operator: event.target.value as typeof numeric.operator })}>
           <option value="eq">=</option><option value="gt">&gt;</option><option value="gte">≥</option><option value="lt">&lt;</option><option value="lte">≤</option>
         </select>
-        <input aria-label={`${column.label} ${copy.value}`} title={column.label} type="number" min="0" value={typeof filter === 'object' && filter && 'operator' in filter ? filter.value : ''} onChange={(event) => {
+        <input disabled={loading} aria-label={`${column.label} ${copy.value}`} title={column.label} type="number" min="0" value={typeof filter === 'object' && filter && 'operator' in filter ? filter.value : ''} onChange={(event) => {
           const value = event.target.value
           updateFilter(column.filterKey, value === '' ? null : { ...numeric, value: Number(value) })
         }} />
@@ -309,11 +310,11 @@ export function PeoplePage() {
             { value: 'rejected', label: copy.rejected }, { value: 'expired', label: copy.expired }, { value: 'archived', label: copy.archived },
           ]
         : column.options ?? []
-      return <select aria-label={`${column.label} ${copy.filters}`} value={typeof filter === 'string' ? filter : ''} onChange={(event) => updateFilter(column.filterKey, event.target.value || null)}>
+      return <select disabled={loading} aria-label={`${column.label} ${copy.filters}`} value={typeof filter === 'string' ? filter : ''} onChange={(event) => updateFilter(column.filterKey, event.target.value || null)}>
         <option value="">{copy.all}</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
     }
-    return <input aria-label={`${column.label} ${copy.filters}`} title={column.label} type="search" value={typeof filter === 'string' ? filter : ''} placeholder="…" onChange={(event) => updateFilter(column.filterKey, event.target.value || null)} />
+    return <input disabled={loading} aria-label={`${column.label} ${copy.filters}`} title={column.label} type="search" value={typeof filter === 'string' ? filter : ''} placeholder="…" onChange={(event) => updateFilter(column.filterKey, event.target.value || null)} />
   }
 
   const displayValue = (column: PeopleColumn, employee: Employee): string => {
@@ -354,6 +355,9 @@ export function PeoplePage() {
 
   const pageCount = isApiDataMode ? Math.max(1, Math.ceil(apiTotal / pageSize)) : 1
   const matchingCount = isApiDataMode ? apiTotal : filtered.length
+  // Before the first response lands, apiTotal/filtered are still their
+  // initial 0/[] — show "—" placeholders instead of false zero values.
+  const showPlaceholders = isApiDataMode && loading && completedQuery === null
 
   return (
     <div className="page">
@@ -364,14 +368,14 @@ export function PeoplePage() {
       />
 
       <PageHeader
-        eyebrow={isApiDataMode ? `PEOPLE · ${apiTotal} EMPLOYEES` : `PEOPLE · ${localEmployees.length} EMPLOYEES`}
+        eyebrow={isApiDataMode ? `PEOPLE · ${showPlaceholders ? '—' : apiTotal} EMPLOYEES` : `PEOPLE · ${localEmployees.length} EMPLOYEES`}
         title={t.directory}
         subtitle="A single source of truth for your workforce."
       />
 
       <div className="directory-summary">
-        <div><span>{language === 'fr' ? 'Correspondances' : language === 'ar' ? 'المطابقون' : 'Matching employees'}</span><strong>{matchingCount}</strong><small>{language === 'fr' ? 'Périmètre autorisé' : language === 'ar' ? 'ضمن نطاق الصلاحية' : 'Within your authorized scope'}</small></div>
-        <div><span>{language === 'fr' ? 'Sur cette page' : language === 'ar' ? 'في هذه الصفحة' : 'Shown on this page'}</span><strong>{filtered.length}</strong><small>{language === 'fr' ? `Page ${page}` : language === 'ar' ? `الصفحة ${page}` : `Page ${page}`}</small></div>
+        <div><span>{language === 'fr' ? 'Correspondances' : language === 'ar' ? 'المطابقون' : 'Matching employees'}</span><strong>{showPlaceholders ? '—' : matchingCount}</strong><small>{language === 'fr' ? 'Périmètre autorisé' : language === 'ar' ? 'ضمن نطاق الصلاحية' : 'Within your authorized scope'}</small></div>
+        <div><span>{language === 'fr' ? 'Sur cette page' : language === 'ar' ? 'في هذه الصفحة' : 'Shown on this page'}</span><strong>{showPlaceholders ? '—' : filtered.length}</strong><small>{language === 'fr' ? `Page ${page}` : language === 'ar' ? `الصفحة ${page}` : `Page ${page}`}</small></div>
         <div><span>{copy.filters}</span><strong>{activeFilterCount}</strong><small>{activeFilterCount ? copy.activeFilters : copy.all}</small></div>
       </div>
 
@@ -386,12 +390,13 @@ export function PeoplePage() {
                 setPage(1)
               }}
               placeholder={copy.search}
+              disabled={loading}
             />
           </div>
           <div className="people-toolbar-actions">
-            {activeFilterCount > 0 && <button className="button secondary people-clear-filters" onClick={() => { setSearch(''); setColumnFilters({}); setPage(1) }}>{copy.clear}<span>{activeFilterCount}</span></button>}
+            {activeFilterCount > 0 && <button className="button secondary people-clear-filters" disabled={loading} onClick={() => { setSearch(''); setColumnFilters({}); setPage(1) }}>{copy.clear}<span>{activeFilterCount}</span></button>}
             <details className="people-column-picker">
-              <summary className="button secondary"><Columns3 size={15} />{copy.columns}</summary>
+              <summary className="button secondary" aria-disabled={loading} onClick={(event) => { if (loading) event.preventDefault() }}><Columns3 size={15} />{copy.columns}</summary>
               <div className="people-column-options">
                 <button type="button" className="people-show-all" onClick={() => setVisibleColumnIds(columns.map((column) => column.id))}>{copy.all}</button>
                 {columns.map((column) => <label key={column.id}>
@@ -411,7 +416,7 @@ export function PeoplePage() {
             <thead>
               <tr>
                 {shownColumns.map((column) => <th key={column.id} aria-sort={sortBy === column.sortBy ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}>
-                  {column.sortBy ? <button className="people-sort" onClick={() => toggleSort(column)} title={column.label}>
+                  {column.sortBy ? <button className="people-sort" disabled={loading} onClick={() => toggleSort(column)} title={column.label}>
                     <span>{column.label}</span>{sortBy === column.sortBy ? (sortDirection === 'asc' ? <ArrowUp size={13} /> : <ArrowDown size={13} />) : <ArrowUpDown size={13} />}
                   </button> : <span title={column.label}>{column.label}</span>}
                 </th>)}
@@ -426,7 +431,7 @@ export function PeoplePage() {
             </thead>
             <tbody>
               {isApiDataMode && loading ? (
-                <tr><td colSpan={shownColumns.length} className="people-state-cell" role="status">{copy.loading}</td></tr>
+                <tr><td colSpan={shownColumns.length} className="people-state-cell people-loading-cell" role="status"><span className="people-loading-spinner" aria-hidden="true" />{copy.loading}</td></tr>
               ) : loadError ? (
                 <tr><td colSpan={shownColumns.length} className="people-state-cell" role="alert">{copy.error} {loadError}</td></tr>
               ) : filtered.length === 0 ? (
@@ -455,14 +460,14 @@ export function PeoplePage() {
         </div>
 
         <div className="table-footer">
-          <span>{isApiDataMode ? `${filtered.length} / ${apiTotal}` : `${filtered.length} / ${localEmployees.length}`}</span>
+          <span>{isApiDataMode ? (showPlaceholders ? '— / —' : `${filtered.length} / ${apiTotal}`) : `${filtered.length} / ${localEmployees.length}`}</span>
           {isApiDataMode && <label className="people-page-size">{copy.pageSize}
-            <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1) }}>
+            <select value={pageSize} disabled={loading} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1) }}>
               {[10, 25, 50, 100].map((size) => <option key={size} value={size}>{size}</option>)}
             </select>
           </label>}
           <span className="people-pagination">
-            {page} / {pageCount}
+            {page} / {showPlaceholders ? '—' : pageCount}
             <button className="icon-button" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))} aria-label={copy.previous}>
               <ChevronLeft size={15} />
             </button>

@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
+  AlertCircle,
   ArrowRight,
   CalendarDays,
   ClipboardCheck,
@@ -13,6 +14,7 @@ import type { Language, Theme } from '../../contexts/I18nContext'
 import { useAuth } from '../../contexts/authHooks'
 import { Brand } from '../../components/layout/Brand'
 import { LanguageSwitch } from '../../components/layout/LanguageSwitch'
+import './LoginPage.css'
 
 export function LoginPage({
   language,
@@ -27,6 +29,7 @@ export function LoginPage({
   const { login, isAuthenticated, role } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [waking, setWaking] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -47,14 +50,16 @@ export function LoginPage({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError('')
+    setWaking(false)
     setLoading(true)
 
     try {
-      await login(email, password)
+      await login(email, password, () => setWaking(true))
       // Navigation happens via useEffect above
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed')
       setLoading(false)
+      setWaking(false)
     }
   }
 
@@ -103,7 +108,7 @@ export function LoginPage({
 
       {/* RIGHT FORM */}
       <div className="login-form-side">
-        <button className="back-link" onClick={() => navigate('/')}>
+        <button className="back-link" onClick={() => navigate('/')} disabled={loading}>
           <ArrowRight size={16} className="back-arrow" />
           Back to IntelligenceHR
         </button>
@@ -158,11 +163,22 @@ export function LoginPage({
               </button>
             </div>
 
-            {error && <div className="error-message">{error}</div>}
+            {error && (
+              <div className="error-message login-error" role="alert">
+                <AlertCircle size={16} aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
 
-            <button className="button primary submit-button" disabled={loading}>
-              {loading ? 'Signing in...' : 'Sign in'}
+            <button className="button primary submit-button" disabled={loading} aria-busy={loading}>
+              {loading && <span className="login-spinner" aria-hidden="true" />}
+              {loading ? (waking ? 'Waking the server…' : 'Signing in…') : 'Sign in'}
             </button>
+            {loading && waking && (
+              <p className="login-waking-note" role="status">
+                The server is starting up. This can take up to a minute — no need to retry.
+              </p>
+            )}
           </form>
 
           <small className="security-message">🔒 Your credentials are encrypted and secure.</small>
@@ -175,6 +191,7 @@ export function LoginPage({
               <button
                 type="button"
                 className="button secondary"
+                disabled={loading}
                 style={{ padding: '6px 12px', fontSize: '12px' }}
                 onClick={() => {
                   setEmail('demo.hr.admin@intelligence-rh.example.test')
@@ -186,6 +203,7 @@ export function LoginPage({
               <button
                 type="button"
                 className="button secondary"
+                disabled={loading}
                 style={{ padding: '6px 12px', fontSize: '12px' }}
                 onClick={() => {
                   setEmail('demo.hr.manager@intelligence-rh.example.test')
@@ -197,6 +215,7 @@ export function LoginPage({
               <button
                 type="button"
                 className="button secondary"
+                disabled={loading}
                 style={{ padding: '6px 12px', fontSize: '12px' }}
                 onClick={() => {
                   setEmail('demo.super.admin@intelligence-rh.example.test')
@@ -208,6 +227,7 @@ export function LoginPage({
               <button
                 type="button"
                 className="button secondary"
+                disabled={loading}
                 style={{ padding: '6px 12px', fontSize: '12px' }}
                 onClick={() => {
                   setEmail('demo.platform.admin@intelligence-rh.example.test')
@@ -219,6 +239,7 @@ export function LoginPage({
               <button
                 type="button"
                 className="button secondary"
+                disabled={loading}
                 style={{ padding: '6px 12px', fontSize: '12px' }}
                 onClick={() => {
                   setEmail('demo.tenant.admin@intelligence-rh.example.test')
@@ -230,6 +251,7 @@ export function LoginPage({
               <button
                 type="button"
                 className="button secondary"
+                disabled={loading}
                 style={{ padding: '6px 12px', fontSize: '12px' }}
                 onClick={() => {
                   setEmail('demo.manager.01@intelligence-rh.example.test')
@@ -241,6 +263,7 @@ export function LoginPage({
               <button
                 type="button"
                 className="button secondary"
+                disabled={loading}
                 style={{ padding: '6px 12px', fontSize: '12px' }}
                 onClick={() => {
                   setEmail('demo.employee.01@intelligence-rh.example.test')

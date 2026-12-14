@@ -11,6 +11,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/authHooks'
+import { LoadingState } from '../../components/ui/LoadingState'
 import { useI18n } from '../../contexts/I18nContext'
 import { apiData, isApiDataMode } from '../../lib/apiClient'
 import { apiEmployeeRepository, type EmployeeDashboardData } from '../../data/apiEmployeeRepository'
@@ -86,11 +87,7 @@ export function EmployeeDashboard() {
     : (employee ? getLeaveRequests().filter((request) => request.userId === employee.userId) : [])
 
   if ((!currentUser && !isApiDataMode) || (isApiDataMode && apiSummary === null && !summaryError)) {
-    return (
-      <div className="page">
-        <div className="empty-block">{t.loading}</div>
-      </div>
-    )
+    return <LoadingState label={t.loading} />
   }
 
   if (isApiDataMode && summaryError && !apiSummary) {

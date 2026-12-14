@@ -1,0 +1,33 @@
+/* People table loading cell: visible spinner next to the label.
+   Kept out of App.css (near the push size limit). */
+.people-loading-cell {
+  text-align: center;
+}
+
+.people-loading-spinner {
+  display: inline-block;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline-end: 8px;
+  vertical-align: -3px;
+  border: 2px solid var(--line, #e8e8e8);
+  border-block-start-color: var(--blue, #2563eb);
+  border-radius: 50%;
+  animation: people-loading-spin 800ms linear infinite;
+}
+
+@keyframes people-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .people-loading-spinner {
+    border-color: var(--blue, #2563eb);
+    animation: people-loading-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes people-loading-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}

@@ -5,7 +5,8 @@ import { useI18n } from '../../contexts/I18nContext'
 import { PageHeader } from '../../components/common/PageHeader'
 import { resolveEmployee, updateEmployeeProfile } from '../../data/employeeStore'
 import { apiEmployeeRepository } from '../../data/apiEmployeeRepository'
-import { isApiDataMode } from '../../lib/apiClient'
+import { ApiError, isApiDataMode } from '../../lib/apiClient'
+import { LoadingState } from '../../components/ui/LoadingState'
 import { calculateProfileCompletion } from '../../utils/profileCompletion'
 import { formatDate } from '../../utils/dates'
 import { employeeDashboardTranslations } from './translations'
@@ -44,27 +45,40 @@ export function EmployeeProfilePage() {
     let active = true
     setLoading(true)
     setError('')
-    apiEmployeeRepository.get(employeeId)
-      .then((record) => {
-        if (!record) throw new Error(t.notFound)
+    // A cold/deploying backend can answer 502 (or a transient 404 while
+    // the tenant scope is still coming up) for a record that exists.
+    // Retry those instead of flashing "could not find your record";
+    // only surface the error after the retries are exhausted.
+    const delays = [1000, 2000, 4000, 6000, 8000]
+    const attempt = async (index: number): Promise<void> => {
+      try {
+        const record = await apiEmployeeRepository.get(employeeId)
+        if (!record) throw new ApiError(t.notFound, 404)
         if (active) setEmployee(record)
-      })
-      .catch((cause: unknown) => {
+      } catch (cause: unknown) {
+        const status = cause instanceof ApiError ? cause.status : 0
+        const retryable = status === 0 || status === 404 || status === 419 || status === 429 || status >= 500
+        if (active && retryable && index < delays.length) {
+          await new Promise((resolve) => setTimeout(resolve, delays[index]))
+          if (active) return attempt(index + 1)
+          return
+        }
         if (active) setError(cause instanceof Error ? cause.message : t.loadFailed)
-      })
-      .finally(() => { if (active) setLoading(false) })
+      }
+    }
+    void attempt(0).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [currentUser?.employeeId, reload, t.loadFailed, t.notFound])
 
   if (loading) {
-    return <div className="page employee-page"><div className="empty-block" role="status">{t.loading}</div></div>
+    return <LoadingState label={t.loading} />
   }
 
   if (!employee) {
     return (
       <div className="page employee-profile-page">
         {error ? <div className="toast-inline toast-error" role="alert">{error}</div> : <div className="empty-block">{t.notFound}</div>}
-        {isApiDataMode && error !== t.notFound && (
+        {isApiDataMode && (
           <button className="button secondary" onClick={() => setReload((value) => value + 1)}>{t.tryAgain}</button>
         )}
       </div>
