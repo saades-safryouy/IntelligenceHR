@@ -129,7 +129,10 @@ class DashboardController extends Controller
         $location = $request->query('location');
         $employmentStatus = $request->query('employmentStatus');
 
-        $empQuery = $this->scopeEmployees(Employee::query());
+        // Eager-load the department relation: the distribution below
+        // groups by the canonical department name resolved through
+        // it, and lazy-loading it per employee is an N+1.
+        $empQuery = $this->scopeEmployees(Employee::with('department'));
         if ($departmentId) {
             $empQuery->where('department_id', $departmentId);
         }
@@ -180,8 +183,9 @@ class DashboardController extends Controller
             $workflows->count()
         );
 
-        $deptDist = $employees->groupBy(fn ($e) => $e->department?->name ?? 'Unassigned')
-            ->map(fn ($g, $name) => ['name' => $name, 'total' => $g->count()])->values()->all();
+        $deptDist = AnalyticsBreakdowns::departmentDistribution(
+            $employees->map(fn ($e) => $e->department?->name)->all()
+        );
         $statusDist = $employees->groupBy('status')
             ->map(fn ($g, $s) => ['status' => $s, 'total' => $g->count()])->values()->all();
 

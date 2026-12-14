@@ -237,4 +237,50 @@ final class AnalyticsBreakdownsTest extends TestCase
             ['status' => 'approved', 'start_date' => '', 'duration' => 3],
         ]));
     }
+
+    public function test_department_distribution_matches_seeded_headcount(): void
+    {
+        // Seeded demo company: Engineering 16, Operations 11,
+        // Commercial 10, Finance 7, People & Culture 6 = 50.
+        $names = array_merge(
+            array_fill(0, 16, 'Engineering'),
+            array_fill(0, 11, 'Operations'),
+            array_fill(0, 10, 'Commercial'),
+            array_fill(0, 7, 'Finance'),
+            array_fill(0, 6, 'People & Culture'),
+        );
+
+        $result = AnalyticsBreakdowns::departmentDistribution($names);
+
+        $this->assertSame([
+            ['name' => 'Engineering', 'total' => 16],
+            ['name' => 'Operations', 'total' => 11],
+            ['name' => 'Commercial', 'total' => 10],
+            ['name' => 'Finance', 'total' => 7],
+            ['name' => 'People & Culture', 'total' => 6],
+        ], $result);
+        $this->assertSame(50, array_sum(array_column($result, 'total')));
+    }
+
+    public function test_department_distribution_unassigned_bucket_keeps_sum(): void
+    {
+        // No department / unresolvable department_id arrives as
+        // null or blank; those employees must not vanish from the
+        // chart or the rows stop summing to the headcount.
+        $result = AnalyticsBreakdowns::departmentDistribution([
+            'Engineering', 'Engineering', null, '', '  ', 'Finance',
+        ]);
+
+        $this->assertSame([
+            ['name' => 'Unassigned', 'total' => 3],
+            ['name' => 'Engineering', 'total' => 2],
+            ['name' => 'Finance', 'total' => 1],
+        ], $result);
+        $this->assertSame(6, array_sum(array_column($result, 'total')));
+    }
+
+    public function test_department_distribution_empty_input(): void
+    {
+        $this->assertSame([], AnalyticsBreakdowns::departmentDistribution([]));
+    }
 }

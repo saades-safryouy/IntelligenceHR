@@ -36,6 +36,10 @@ use Carbon\Carbon;
  *   rejected requests still appear, with 0 days / 0 requests, so the
  *   series sums reconcile with the indicator instead of silently
  *   relabelling unapproved leave as approved.
+ * - Department distribution groups by the canonical department name
+ *   resolved through the department relation, never by a free-text
+ *   label; employees with no resolvable department land in an
+ *   "Unassigned" bucket so the rows always sum to the headcount.
  */
 class AnalyticsBreakdowns
 {
@@ -310,6 +314,37 @@ class AnalyticsBreakdowns
             'compliance' => ['rate' => $rate],
             'automation' => ['workflows' => $workflowCount, 'automationRate' => null],
         ];
+    }
+
+    /**
+     * Headcount by department from the employees' department names.
+     * The controller resolves department_id -> departments.name via
+     * the relation; grouping by anything else (a stored counter, a
+     * free-text label) is what produced legacy buckets like
+     * Sales/Product/Marketing/Human Resources that are not seeded
+     * departments. Null/blank names (no department, or a
+     * department_id with no matching department row) go in an
+     * "Unassigned" bucket, present only when at least one exists, so
+     * the rows always sum to the scoped headcount. Sorted by total
+     * descending, then name, for a stable chart order.
+     *
+     * @param  array<int, string|null>  $departmentNames
+     * @return array<int, array{name: string, total: int}>
+     */
+    public static function departmentDistribution(array $departmentNames): array
+    {
+        $counts = [];
+        foreach ($departmentNames as $name) {
+            $key = is_string($name) && trim($name) !== '' ? trim($name) : 'Unassigned';
+            $counts[$key] = ($counts[$key] ?? 0) + 1;
+        }
+        $rows = [];
+        foreach ($counts as $name => $total) {
+            $rows[] = ['name' => $name, 'total' => $total];
+        }
+        usort($rows, fn ($a, $b) => [$b['total'], $a['name']] <=> [$a['total'], $b['name']]);
+
+        return $rows;
     }
 
     private static function parseDate(mixed $value): ?Carbon
